@@ -60,7 +60,11 @@ export interface GiftRecord {
   note?: string;
 }
 
-export interface Listing { url: string; merchant: string; price: number; checkedAt: string }
+export interface Listing {
+  url: string; merchant: string; price: number; checkedAt: string;
+  /** Set when the listing came live from a marketplace. */
+  title?: string; image?: string; currency?: string; source?: 'ebay' | 'etsy';
+}
 
 export interface ShortlistItem {
   id: string;

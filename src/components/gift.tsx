@@ -43,18 +43,23 @@ export function GiftCard({ s, concept, person, shortItem, onGive, onMessage, com
   const saved = !!shortItem;
   return (
     <article className={`gift${s?.whisper ? ' whispered' : ''}`}>
-      <div className="gift-art" aria-hidden><span>{concept.emoji}</span></div>
+      {shortItem?.listing?.image
+        ? <a className="gift-art photo" href={shortItem.listing.url} target="_blank" rel="noopener sponsored"><img src={shortItem.listing.image} alt={shortItem.listing.title ?? concept.name} loading="lazy" /></a>
+        : <div className="gift-art" aria-hidden><span>{concept.emoji}</span></div>}
       <div className="gift-body">
         <div className="gift-top">
-          <h4>{concept.name}</h4>
+          <h4 className={shortItem?.listing?.title ? 'clamp2' : ''}>{shortItem?.listing?.title ?? concept.name}</h4>
           <button className={`heart${saved ? ' on' : ''}`} aria-label={saved ? 'Remove from shortlist' : 'Save to shortlist'}
-            onClick={() => { actions.toggleShortlist(person.id, concept.id); toast(saved ? 'Removed from shortlist' : `Shortlisted for ${firstName(person)} ♥`); }}>
+            onClick={() => {
+              if (shortItem?.listing?.source) actions.shortlistProduct(person.id, concept.id, shortItem.listing); else actions.toggleShortlist(person.id, concept.id);
+              toast(saved ? 'Removed from shortlist' : `Shortlisted for ${firstName(person)} ♥`);
+            }}>
             {saved ? '♥' : '♡'}
           </button>
         </div>
         <p className="muted">{concept.blurb}</p>
         <div className="gift-meta">
-          <span className="price">{shortItem?.listing ? `${money(shortItem.listing.price, settings.currency)} · ${shortItem.listing.merchant}` : range(concept.usd, settings.currency)}</span>
+          <span className="price">{shortItem?.listing ? `${money(shortItem.listing.price, shortItem.listing.currency ?? settings.currency)} · ${shortItem.listing.merchant}` : range(concept.usd, settings.currency)}</span>
           <Trust listing={shortItem?.listing} />
         </div>
         {!compact && s && (
@@ -64,10 +69,12 @@ export function GiftCard({ s, concept, person, shortItem, onGive, onMessage, com
           </ul>
         )}
         <div className="gift-actions">
-          <button className="btn small" onClick={() => setShop((x) => !x)}>Find it ↗</button>
+          {shortItem?.listing?.source
+            ? <a className="btn small" href={shortItem.listing.url} target="_blank" rel="noopener sponsored">Buy on {shortItem.listing.source === 'etsy' ? 'Etsy' : 'eBay'} ↗</a>
+            : <button className="btn small" onClick={() => setShop((x) => !x)}>Find it ↗</button>}
           <button className="btn small ghost" onClick={onGive}>Mark as given</button>
           <button className="btn small ghost" onClick={onMessage}>Write a note</button>
-          {saved && <button className="btn small ghost" onClick={() => setListingOpen(true)}>{shortItem.listing ? 'Update listing' : 'Add listing'}</button>}
+          {saved && !shortItem.listing?.source && <button className="btn small ghost" onClick={() => setListingOpen(true)}>{shortItem.listing ? 'Update listing' : 'Add listing'}</button>}
           {!saved && s && (
             <button className="btn small ghost subtle" onClick={() => { actions.dismiss(person.id, concept.id); toast('Got it — we won’t suggest that again'); }}>
               Not for {firstName(person)}
@@ -110,13 +117,13 @@ function ListingSheet({ open, onClose, item, currency }: { open: boolean; onClos
   );
 }
 
-export function GiveSheet({ open, onClose, person, concept, occasion }: {
-  open: boolean; onClose: () => void; person: Person; concept?: Concept; occasion?: Occasion;
+export function GiveSheet({ open, onClose, person, concept, occasion, product }: {
+  open: boolean; onClose: () => void; person: Person; concept?: Concept; occasion?: Occasion; product?: { title: string; price?: number };
 }) {
   const { settings } = useStore();
-  const [title, setTitle] = useState(concept?.name ?? '');
+  const [title, setTitle] = useState(product?.title ?? concept?.name ?? '');
   const [date, setDate] = useState(isoDate(new Date()));
-  const [price, setPrice] = useState('');
+  const [price, setPrice] = useState(product?.price ? String(Math.round(product.price)) : '');
   const [label, setLabel] = useState(occasion?.label ?? 'Just because');
   const [reaction, setReaction] = useState<Reaction | undefined>();
   return (

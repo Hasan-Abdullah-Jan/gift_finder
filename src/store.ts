@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { AppState, GiftRecord, Person, Settings, ShortlistItem } from './types';
+import type { AppState, GiftRecord, Listing, Person, Settings, ShortlistItem } from './types';
 
 const KEY = 'gift-finder:v1';
 
@@ -66,6 +66,17 @@ export const actions = {
       const has = s.shortlist.find((x) => x.personId === personId && x.conceptId === conceptId);
       return { ...s, shortlist: has ? s.shortlist.filter((x) => x !== has) : [{ id: uid(), personId, conceptId, addedAt: today() }, ...s.shortlist] };
     });
+  },
+  /** Save a real product; tapping again on the same product removes it. */
+  shortlistProduct(personId: string, conceptId: string, listing: Listing): boolean {
+    let saved = false;
+    set((s) => {
+      const same = s.shortlist.find((x) => x.personId === personId && x.listing?.url === listing.url);
+      if (same) return { ...s, shortlist: s.shortlist.filter((x) => x !== same) };
+      saved = true;
+      return { ...s, shortlist: [{ id: uid(), personId, conceptId, addedAt: today(), listing }, ...s.shortlist] };
+    });
+    return saved;
   },
   patchShortlist(id: string, patch: Partial<ShortlistItem>) {
     set((s) => ({ ...s, shortlist: s.shortlist.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
