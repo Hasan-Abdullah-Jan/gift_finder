@@ -1,4 +1,4 @@
-import { configured, parseParams, searchProducts, type Env } from '../src/server/products';
+import { configured, parseParams, searchProducts, type Env } from '../src/server/products.js';
 
 /** GET /api/products?q=conceptId|search+terms&q=…&min=20&max=60&country=PK — live listings, cached at the edge for an hour. */
 export async function GET(request: Request): Promise<Response> {
