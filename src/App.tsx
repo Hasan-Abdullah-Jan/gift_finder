@@ -4,6 +4,7 @@ import { upcoming } from './lib/dates';
 import { href, useRoute } from './lib/router';
 import { actions, getState, useStore } from './store';
 import Calendar from './views/Calendar';
+import Card from './views/Card';
 import Finder from './views/Finder';
 import History from './views/History';
 import Home from './views/Home';
@@ -21,9 +22,10 @@ const NAV = [
 ];
 
 export default function App() {
-  const { parts } = useRoute();
+  const { parts, query } = useRoute();
   const { settings, people } = useStore();
   useReminderNotifications(settings.notify, people.length);
+  if (parts[0] === 'card') return <Card d={query.get('d')} />;
 
   const [a, b, c] = parts;
   let view;

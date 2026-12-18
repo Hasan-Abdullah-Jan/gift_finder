@@ -4,6 +4,7 @@ import { shopLinks, type Suggestion } from '../lib/engine';
 import { daysBetween, fmtDate, inDays, isoDate, parseIso, stage, type Occasion } from '../lib/dates';
 import { messages, TONES, type Tone } from '../lib/messages';
 import { money, range } from '../lib/money';
+import { cardUrl, themeFor } from '../lib/card';
 import { firstName } from '../lib/insights';
 import { actions, useStore } from '../store';
 import type { Listing, Person, Reaction, ShortlistItem } from '../types';
@@ -147,8 +148,15 @@ export function MessageSheet({ open, onClose, person, occasion, gift }: {
   open: boolean; onClose: () => void; person: Person; occasion?: Occasion; gift?: string;
 }) {
   const [tone, setTone] = useState<Tone>(person.relation === 'partner' ? 'romantic' : ['colleague', 'boss', 'client'].includes(person.relation) ? 'formal' : 'warm');
+  const { settings } = useStore();
   const list = messages(person, tone, occasion, gift);
-  const copy = async (t: string) => { try { await navigator.clipboard.writeText(t); toast('Copied ✓'); } catch { toast('Couldn’t copy — select and copy the text'); } };
+  const copy = async (t: string, done = 'Copied ✓') => { try { await navigator.clipboard.writeText(t); toast(done); } catch { toast('Couldn’t copy — select and copy the text'); } };
+  const sendCard = async (msg: string) => {
+    const url = cardUrl({ to: firstName(person), from: settings.yourName?.trim() || undefined, msg, emoji: occasion?.emoji ?? '💌', theme: themeFor(occasion?.kind) });
+    const text = `I made something for you 💌 ${url}`;
+    if (navigator.share) { try { await navigator.share({ title: `A card for ${firstName(person)}`, text: 'I made something for you 💌', url }); return; } catch { /* cancelled */ } }
+    copy(text, 'Card link copied. Paste it into any chat 💌');
+  };
   return (
     <Sheet open={open} onClose={onClose} title={`A note for ${firstName(person)}`}>
       {occasion && <p className="muted">{occasion.emoji} {occasion.label} · {inDays(occasion.days)}</p>}
@@ -160,11 +168,15 @@ export function MessageSheet({ open, onClose, person, occasion, gift }: {
             <div className="note-actions">
               <button className="btn small ghost" onClick={() => copy(t)}>Copy</button>
               <a className="btn small ghost" href={`https://wa.me/?text=${encodeURIComponent(t)}`} target="_blank" rel="noreferrer">WhatsApp</a>
+              <button className="btn small" onClick={() => sendCard(t)}>Send as a card ✨</button>
+              <a className="btn small ghost subtle" href={cardUrl({ to: firstName(person), from: settings.yourName?.trim() || undefined, msg: t, emoji: occasion?.emoji ?? '💌', theme: themeFor(occasion?.kind) })} target="_blank" rel="noreferrer">Preview</a>
             </div>
           </div>
         ))}
       </div>
-      <p className="hint">Make it yours — add one detail only you would know.</p>
+      <Field label="Sign cards as" hint="Make it yours: add one detail only you would know. Cards open as an animated envelope on any phone.">
+        <input value={settings.yourName ?? ''} onChange={(e) => actions.settings({ yourName: e.target.value })} placeholder="Your name" />
+      </Field>
     </Sheet>
   );
 }

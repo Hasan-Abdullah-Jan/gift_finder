@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Chip, ChipPicker, Field } from '../components/ui';
 import { INTERESTS, VIBES } from '../data/gifts';
+import { applyDraft, describe } from '../lib/describe';
 import { HOLIDAYS, MONTHS } from '../lib/dates';
 import { friendly, fromUsd } from '../lib/money';
 import { go } from '../lib/router';
@@ -39,6 +40,8 @@ export default function PersonEditor({ id }: { id?: string }) {
       <div className="page-head">
         <div><p className="eyebrow">{existing ? 'Edit profile' : 'New person'}</p><h1>{p.name.trim() || 'Someone you love'}</h1></div>
       </div>
+
+      {!existing && <MagicFill onApply={(d) => setP((x) => applyDraft(x, d))} />}
 
       <section className="card stack">
         <h3>The basics</h3>
@@ -156,5 +159,40 @@ export function MonthDayInput({ value, onChange, noYear }: { value?: MonthDay; o
           onChange={(e) => value && onChange({ ...value, y: e.target.value ? Number(e.target.value) : undefined })} />
       )}
     </div>
+  );
+}
+
+const EXAMPLES = [
+  'My wife Sara, 25, loves cute things, flowers and jewelry. Birthday 27 Dec, budget Rs 10k. She mentioned wanting a gold bracelet.',
+  'Ammi lives in Karachi, loves perfume, chai and reading. Very traditional. Birthday 12 March. No gadgets. Eid gifts too.',
+  'My best friend Bilal is into cricket, gaming and coffee. Birthday next week, budget 5,000-8,000. Hates mugs.',
+];
+
+/** Describe someone the way you'd tell a friend — the form fills itself in. */
+function MagicFill({ onApply }: { onApply: (d: Partial<Person>) => void }) {
+  const [text, setText] = useState('');
+  const [got, setGot] = useState<string[] | null>(null);
+  const [ex] = useState(() => EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)]);
+  const run = () => {
+    const { patch, understood } = describe(text);
+    onApply(patch);
+    setGot(understood);
+  };
+  return (
+    <section className="card magic stack">
+      <div>
+        <p className="eyebrow">✨ The fast way</p>
+        <h3>Tell us about them, like you’d tell a friend</h3>
+      </div>
+      <textarea rows={3} value={text} onChange={(e) => { setText(e.target.value); setGot(null); }} placeholder={ex}
+        onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); } }} />
+      <div className="inline wrap">
+        <button type="button" className="btn" disabled={text.trim().length < 4} onClick={run}>Fill in the profile</button>
+        {!text && <button type="button" className="link" onClick={() => setText(ex)}>Try the example</button>}
+      </div>
+      {got && (got.length
+        ? <div className="understood"><span className="muted">We understood:</span>{got.map((g) => <span key={g} className="tag got">{g}</span>)}<span className="hint">Check the details below, then save.</span></div>
+        : <p className="hint">We couldn’t pick much out of that. Try mentioning who they are, a date, what they love and a budget.</p>)}
+    </section>
   );
 }

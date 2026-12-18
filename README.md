@@ -4,6 +4,10 @@
 
 ## What it does
 
+- **Describe someone in one sentence.** For example: “My wife Sara, 25, loves cute things, flowers and jewelry. Birthday 27 Dec, budget Rs 10k. She mentioned wanting a gold bracelet.” The profile fills itself in: name, relationship, birthday and age, budget, interests, style, things to avoid, city, holidays and things they mentioned. This runs on the device with no AI service.
+- **Gift sets.** The top idea plus an extra that suits the occasion (cake for birthdays, mithai for Eid, flowers for Mother's Day) and a handwritten note, kept within budget. If a set goes slightly over, it says so.
+- **Shareable greeting cards.** Turn any note into a link that opens as an animated envelope and card, themed for the occasion. Everything is in the link itself, so nothing is stored on a server.
+- **Your gifting year.** An estimate of what the next 12 months of occasions will cost, month by month, with the busiest month highlighted.
 - **People profiles.** Relationship, birthday and anniversary (with age and years together), Eid, Diwali, Christmas, Mother's and Father's Day, your own occasions, interests, style, likes, things to avoid, budget, and city.
 - **Smart reminders.** Home shows what's next with a countdown and a planning stage (Explore → Choose → Order now → Deliver). *Add to my calendar* exports an `.ics` file with alarms 30, 14, 7 and 2 days before each date (you can change these). It works in Google, Apple and Outlook calendars. Browser notifications are optional.
 - **Things they mentioned.** Save what someone said they wanted. It comes back on Home before their next occasion, and matching ideas move to the top of the list.
@@ -31,6 +35,8 @@ npm run build    # static site in dist/ — deploy to Vercel, Netlify or any sta
 | `src/lib/dates.ts` | Occasions, holidays (lunar dates are approximate), planning stages |
 | `src/lib/ics.ts` | Calendar export with reminders |
 | `src/lib/messages.ts` | Gift note generator |
+| `src/lib/describe.ts` | Sentence → profile parser |
+| `src/lib/card.ts`, `src/views/Card.tsx` | Shareable greeting cards |
 | `src/store.ts` | Local state and actions |
 | `src/views/*` | Home, People, Person, Editor, Finder, History, Calendar, Settings |
 

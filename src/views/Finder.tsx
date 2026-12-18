@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Avatar, Chip, Field } from '../components/ui';
+import { Avatar, Chip, Field, toast } from '../components/ui';
 import { GiftCard, GiveSheet, MessageSheet } from '../components/gift';
 import { byId, VIBES } from '../data/gifts';
-import { recommend } from '../lib/engine';
+import { bundle, recommend } from '../lib/engine';
+import { friendly, fromUsd, money, range } from '../lib/money';
 import { fmtDate, inDays, occasionsFor } from '../lib/dates';
 import { firstName } from '../lib/insights';
 import { href, useRoute } from '../lib/router';
-import { useStore } from '../store';
+import { actions, useStore } from '../store';
 
 export default function Finder() {
   const { query } = useRoute();
@@ -54,6 +55,7 @@ function Results({ pid, initialOccasion }: { pid: string; initialOccasion?: stri
     [p, occasion, budget, settings.currency, history, today, mood],
   );
   const list = suggestions.slice(0, shown);
+  const set = useMemo(() => bundle(suggestions, { budget, currency: settings.currency, occasion }), [suggestions, budget, settings.currency, occasion]);
   const what = occasion ? (occasion.kind === 'birthday' ? `${firstName(p)}’s birthday` : occasion.label) : 'a just-because surprise';
 
   return (
@@ -91,6 +93,25 @@ function Results({ pid, initialOccasion }: { pid: string; initialOccasion?: stri
           {skippedGiven > 0 && ` Skipped ${skippedGiven} you’ve already given.`}
         </p>
       </div>
+
+      {set && (
+        <section className="bundle">
+          <div className="bundle-art" aria-hidden><span>{set.main.concept.emoji}</span><span>{set.addon.concept.emoji}</span><span>💌</span></div>
+          <div className="bundle-body">
+            <p className="eyebrow light">Our top pick · make it a moment</p>
+            <h3>{set.main.concept.name} + {set.addon.concept.name.charAt(0).toLowerCase() + set.addon.concept.name.slice(1)} + a handwritten note</h3>
+            <p className="bundle-why">{set.main.reasons[0] ? `${set.main.reasons[0]}. ` : ''}{set.addon.concept.blurb}</p>
+            <p className="bundle-price">{set.over ? `From about ${money(friendly(fromUsd(set.usd[0], settings.currency), settings.currency), settings.currency)} together · a little over budget` : `About ${range(set.usd, settings.currency)} together`} <span className="trust idea">typical prices</span></p>
+            <div className="hero-actions">
+              <button className="btn light small" onClick={() => {
+                for (const c of [set.main.concept, set.addon.concept]) if (!shortlist.some((x) => x.personId === p.id && x.conceptId === c.id)) actions.toggleShortlist(p.id, c.id);
+                toast(`Both saved to ${firstName(p)}’s shortlist ♥`);
+              }}>Save both</button>
+              <button className="btn ghost light small" onClick={() => setNote(set.main.concept.name)}>Write the note</button>
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="gift-grid">
         {list.map((s) => (

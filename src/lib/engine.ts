@@ -132,3 +132,35 @@ export function shopLinks(c: Concept, region: Settings['region'], city?: string)
   };
   return c.local || c.experience ? [local, google] : [...byRegion[region], google];
 }
+
+/** Small extras that turn a gift into a moment, best first for each occasion. */
+const ADDONS: Record<string, string[]> = {
+  birthday: ['celebration-cake', 'bouquet', 'chocolates', 'cookie-box'],
+  anniversary: ['bouquet', 'chocolates', 'celebration-cake'],
+  valentines: ['bouquet', 'chocolates'],
+  'eid-fitr': ['mithai', 'dates-hamper', 'bouquet'], 'eid-adha': ['mithai', 'dates-hamper', 'bouquet'], diwali: ['mithai', 'candle-trio'],
+  'mothers-day': ['bouquet', 'chocolates'], 'fathers-day': ['chocolates', 'cookie-box'],
+  christmas: ['cookie-box', 'chocolates', 'candle-trio'],
+  generic: ['bouquet', 'chocolates', 'cookie-box', 'orchid'],
+};
+
+export interface Bundle { main: Suggestion; addon: Suggestion; usd: [number, number]; over: boolean }
+
+/**
+ * The top idea plus a small extra, kept within budget — e.g. "Name pendant + birthday cake + a handwritten note".
+ * Built only from ideas that already passed this person's filters (relationship, avoid list, given before).
+ */
+export function bundle(list: Suggestion[], ctx: Pick<Ctx, 'budget' | 'currency' | 'occasion'>): Bundle | undefined {
+  const max = toUsd(ctx.budget.max, ctx.currency);
+  const order = ADDONS[ctx.occasion?.kind ?? 'generic'] ?? ADDONS.generic;
+  for (const main of list.slice(0, 4)) {
+    if (order.includes(main.concept.id) || main.concept.usd[0] > max * 0.85) continue;
+    for (const id of order) {
+      const addon = list.find((s) => s.concept.id === id);
+      if (!addon || addon.concept.cat === main.concept.cat) continue;
+      const lo = main.concept.usd[0] + addon.concept.usd[0];
+      // Same small stretch the finder allows for single ideas.
+      if (lo <= max * 1.15) return { main, addon, usd: [lo, Math.max(lo, Math.min(max, main.concept.usd[1] + addon.concept.usd[0]))], over: lo > max };
+    }
+  }
+}

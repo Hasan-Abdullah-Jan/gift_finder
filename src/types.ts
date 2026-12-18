@@ -76,6 +76,8 @@ export interface Settings {
   reminders: number[]; // days before an occasion
   notify: boolean;
   horizon: number; // days shown on home
+  /** Your name, signed on cards. */
+  yourName?: string;
 }
 
 export interface AppState {
